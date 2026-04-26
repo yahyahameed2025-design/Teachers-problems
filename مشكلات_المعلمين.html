@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- إعدادات تطبيق الويب PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>مشكلات المعلمين - نظام الغياب الذكي</title>
+    <!-- استيراد خط تجوال -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+
+    <style>
+        :root {
+            /* ألوان Dark Glassmorphism الأساسية */
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --primary: #38bdf8;
+            --primary-hover: #0284c7;
+            --secondary: #818cf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --danger: #ef4444;
+            --glass-blur: blur(12px);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 40px 20px;
+            padding: 30px;
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--glass-shadow);
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text-main);
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        /* تنسيق مستطيلات المشكلات */
+        .problems-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .problem-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .problem-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border-color: var(--primary);
+        }
+
+        /* حالة المشكلة المحلولة */
+        .problem-card.solved {
+            background: rgba(16, 185, 129, 0.15);
+            /* أخضر شفاف */
+            border-color: var(--success);
+        }
+
+        .problem-card.solved:hover {
+            background: rgba(16, 185, 129, 0.25);
+        }
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .teacher-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .problem-card.solved .teacher-name {
+            color: #34d399;
+            /* أخضر فاتح */
+        }
+
+        .problem-meta {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 15px;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--primary);
+        }
+
+        .problem-card.solved .status-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            content: "تم الحل";
+        }
+
+        /* النافذة المنبثقة (Modal) */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            box-shadow: var(--glass-shadow);
+            color: var(--text-main);
+            transform: translateY(20px);
+            animation: slideUp 0.3s forwards;
+        }
+
+        @keyframes slideUp {
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .modal h3 {
+            margin-top: 0;
+            color: var(--primary);
+            text-align: center;
+            font-size: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            margin-bottom: 15px;
+        }
+
+        .detail-label {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: block;
+            font-weight: bold;
+        }
+
+        .detail-value {
+            font-size: 1.1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            word-wrap: break-word;
+        }
+
+        .problem-text {
+            min-height: 80px;
+            white-space: pre-wrap;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Loader */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="particles-js"></div>
+
+    <div class="container">
+        <h1>مشكلات المعلمين</h1>
+        <div class="subtitle">إدارة البلاغات والطلبات الواردة من النظام</div>
+
+        <div id="problemsList" class="problems-list">
+            <div class="loading">
+                <div class="spinner"></div>
+                <div>جاري جلب المشكلات...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة عرض التفاصيل (Modal) -->
+    <div id="problemModal" class="overlay">
+        <div class="modal">
+            <h3>تفاصيل المشكلة</h3>
+
+            <div class="detail-row">
+                <span class="detail-label">اسم المعلم:</span>
+                <div id="mName" class="detail-value"></div>
+            </div>
+
+            <div class="detail-row" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <span class="detail-label">المادة:</span>
+                    <div id="mSubject" class="detail-value"></div>
+                </div>
+                <div style="flex: 1;">
+                    <span class="detail-label">التاريخ والوقت:</span>
+                    <div id="mDateTime" class="detail-value" dir="ltr" style="text-align: right;"></div>
+                </div>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">طريقة التواصل المفضلة:</span>
+                <div id="mContact" class="detail-value" style="color: var(--primary); font-weight: bold;"></div>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">وصف المشكلة:</span>
+                <div id="mDescription" class="detail-value problem-text"></div>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="btnSolve" class="btn btn-primary" onclick="contactTeacher()">حل المشكلة</button>
+                <button id="btnMarkSolved" class="btn btn-success" onclick="markAsSolved()">تم حل المشكلة</button>
+                <button class="btn btn-secondary" onclick="closeModal()">رجوع</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعداد جزيئات الخلفية
+        particlesJS('particles-js', {
+            "particles": {
+                "number": { "value": 50, "density": { "enable": true, "value_area": 800 } },
+                "color": { "value": "#ffffff" },
+                "shape": { "type": "circle" },
+                "opacity": { "value": 0.2, "random": false },
+                "size": { "value": 3, "random": true },
+                "line_linked": { "enable": true, "distance": 150, "color": "#ffffff", "opacity": 0.1, "width": 1 },
+                "move": { "enable": true, "speed": 2, "direction": "none", "random": false, "straight": false, "out_mode": "out", "bounce": false }
+            },
+            "interactivity": {
+                "detect_on": "canvas",
+                "events": { "onhover": { "enable": true, "mode": "grab" }, "onclick": { "enable": true, "mode": "push" }, "resize": true },
+                "modes": { "grab": { "distance": 140, "line_linked": { "opacity": 0.5 } }, "push": { "particles_nb": 4 } }
+            },
+            "retina_detect": true
+        });
+
+        // رابط استرجاع البيانات (تأكد من تفعيل doGet في Google Apps Script)
+        const REPORT_PROBLEM_URL = "https://script.google.com/macros/s/AKfycbxRHXKCDun10CDMpGyD92ysOGXluxJFNXpkpLYUIgY_hOUG09ZhmB_sG125PvMlT9E6fQ/exec";
+
+        // بيانات تجريبية (Dummy Data) تستخدم في حال فشل الاتصال بالرابط
+        const dummyProblems = [
+            {
+                id: "prob_1",
+                name: "أحمد السعيد رمضان علي",
+                subject: "اللغة الإنجليزية",
+                date: "2026/04/19",
+                time: "10:30 ص",
+                contactMethod: "واتساب",
+                description: "لدي مشكلة في إدخال غياب صف السادس، الشاشة تتجمد ولا استطيع إكمال العملية.",
+                phone: "33333333",
+                email: "ahmed@example.com",
+                civilId: "123456789"
+            },
+            {
+                id: "prob_2",
+                name: "يوسف أحمد حسن ربيع",
+                subject: "التربية الرياضية",
+                date: "2026/04/18",
+                time: "08:15 ص",
+                contactMethod: "البريد الإلكتروني",
+                description: "الرقم السكاني الخاص بي يظهر خطأ عند محاولة استكمال البيانات.",
+                phone: "",
+                email: "yousef@example.com",
+                civilId: ""
+            },
+            {
+                id: "prob_3",
+                name: "محمد صالح عبدالمعتمد صالح",
+                subject: "العلوم العامة",
+                date: "2026/04/18",
+                time: "12:45 م",
+                contactMethod: "تيمز",
+                description: "أحتاج إلى تغيير البريد الإلكتروني المرتبط بحسابي لأنني فقدت الوصول إليه.",
+                phone: "39999999",
+                email: "mohamed@example.com",
+                civilId: "987654321"
+            }
+        ];
+
+        let problemsData = [];
+        let currentProblemId = null;
+
+        // دالة لجلب البيانات من الشيت
+        async function fetchProblems() {
+            try {
+                // محاولة الجلب الحقيقي
+                const response = await fetch(REPORT_PROBLEM_URL);
+                if (!response.ok) throw new Error("Network response was not ok");
+
+                const data = await response.json();
+
+                // إضافة ID فريد لكل مشكلة إذا لم يكن موجوداً (للاعتماد عليه في حفظ حالة الحل)
+                problemsData = data.map((item, index) => ({
+                    ...item,
+                    id: item.id || 'prob_' + index + '_' + new Date(item.date).getTime()
+                }));
+
+                renderProblems();
+            } catch (error) {
+                console.warn("فشل في جلب البيانات من الشيت. سيتم عرض البيانات التجريبية.", error);
+                // استخدام البيانات التجريبية
+                problemsData = dummyProblems;
+                renderProblems();
+            }
+        }
+
+        // دالة لعرض المشكلات في القائمة
+        function renderProblems() {
+            const listContainer = document.getElementById("problemsList");
+            listContainer.innerHTML = "";
+
+            if (problemsData.length === 0) {
+                listContainer.innerHTML = "<div style='text-align:center; color: var(--text-muted); padding: 20px;'>لا توجد مشكلات مسجلة حالياً.</div>";
+                return;
+            }
+
+            // استرجاع الحالات المحلولة من localStorage
+            const solvedProblems = JSON.parse(localStorage.getItem("solvedProblems") || "[]");
+
+            problemsData.forEach((prob, index) => {
+                const isSolved = solvedProblems.includes(prob.id);
+
+                const card = document.createElement("div");
+                card.className = `problem-card ${isSolved ? 'solved' : ''}`;
+                card.onclick = () => openModal(index);
+
+                card.innerHTML = `
+                    <div class="card-info">
+                        <span class="teacher-name">${prob.name}</span>
+                        <span class="problem-meta">
+                            <span>📅 ${prob.date} - ${prob.time}</span>
+                            <span>📞 التواصل: ${prob.contactMethod}</span>
+                        </span>
+                    </div>
+                    <div class="status-badge">
+                        ${isSolved ? 'تم الحل' : 'قيد الانتظار'}
+                    </div>
+                `;
+
+                listContainer.appendChild(card);
+            });
+        }
+
+        // دالة فتح النافذة المنبثقة
+        function openModal(index) {
+            const prob = problemsData[index];
+            currentProblemId = prob.id;
+
+            document.getElementById("mName").textContent = prob.name;
+            document.getElementById("mSubject").textContent = prob.subject || "غير محدد";
+            document.getElementById("mDateTime").textContent = `${prob.date} - ${prob.time}`;
+            document.getElementById("mContact").textContent = prob.contactMethod;
+            document.getElementById("mDescription").textContent = prob.description;
+
+            // تحديث حالة زر "تم الحل"
+            const solvedProblems = JSON.parse(localStorage.getItem("solvedProblems") || "[]");
+            const btnMarkSolved = document.getElementById("btnMarkSolved");
+
+            if (solvedProblems.includes(currentProblemId)) {
+                btnMarkSolved.style.display = "none";
+            } else {
+                btnMarkSolved.style.display = "block";
+            }
+
+            // حفظ بيانات المعلم مؤقتاً للزر "حل المشكلة"
+            window.currentTeacherContact = {
+                method: prob.contactMethod,
+                phone: prob.phone,
+                email: prob.email,
+                civilId: prob.civilId
+            };
+
+            document.getElementById("problemModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("problemModal").style.display = "none";
+            currentProblemId = null;
+        }
+
+        // دالة للتواصل مع المعلم
+        function contactTeacher() {
+            const contact = window.currentTeacherContact;
+
+            if (!contact) return;
+
+            if (contact.method === "واتساب") {
+                if (contact.phone) {
+                    // إزالة أي فواصل أو مسافات، وإضافة رمز الدولة إذا لزم الأمر
+                    let phone = contact.phone.replace(/\\D/g, '');
+                    // نفترض هنا رمز البحرين 973 إذا لم يكن مضافاً (حسب التطبيق)
+                    if (phone.length <= 8) phone = "973" + phone;
+                    window.open(`https://wa.me/${phone}`, '_blank');
+                } else {
+                    alert("عذراً، رقم الهاتف غير متوفر.");
+                }
+            }
+            else if (contact.method === "البريد الإلكتروني") {
+                if (contact.email) {
+                    window.location.href = `mailto:${contact.email}`;
+                } else {
+                    alert("عذراً، البريد الإلكتروني غير متوفر.");
+                }
+            }
+            else if (contact.method === "تيمز") {
+                if (contact.civilId) {
+                    alert(`يرجى البحث عن المعلم في Microsoft Teams باستخدام رقمه السكاني: ${contact.civilId}`);
+                } else {
+                    alert("عذراً، الرقم السكاني غير متوفر للبحث في تيمز.");
+                }
+            }
+            else {
+                alert(`التواصل سيتم بناءً على: ${contact.method}`);
+            }
+        }
+
+        // دالة تغيير حالة المشكلة إلى "تم الحل"
+        function markAsSolved() {
+            if (!currentProblemId) return;
+
+            let solvedProblems = JSON.parse(localStorage.getItem("solvedProblems") || "[]");
+
+            if (!solvedProblems.includes(currentProblemId)) {
+                solvedProblems.push(currentProblemId);
+                localStorage.setItem("solvedProblems", JSON.stringify(solvedProblems));
+            }
+
+            // إعادة رسم القائمة وإغلاق النافذة
+            renderProblems();
+            closeModal();
+        }
+
+        // بدء التشغيل
+        window.onload = () => {
+            fetchProblems();
+        };
+    </script>
+    <!-- تسجيل Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+
+</html>
